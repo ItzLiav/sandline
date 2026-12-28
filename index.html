@@ -102,7 +102,7 @@ function shoot(alt){const it=inv[cur],w=W[it.id],knife=cur===3;if(me.cd>0||reloa
   for(const [n,a,b,r] of [['legs',0,.8,.28],['stomach',.8,1.1,.33],['chest',1.1,1.5,.36],['head',1.5,1.86,.18]]){const hk=t.down?.55:t.cr?.74:1,off=(t.ln||0)*{legs:0,stomach:.08,chest:.2,head:.34}[n],hx=t.x+Math.cos(t.yaw)*off,hz=t.z-Math.sin(t.yaw)*off,u=ray(o,d,[hx-r,t.y+a*hk,hz-r,hx+r,t.y+b*hk,hz+r]);if(u<best){best=u;hit=t;part=n}}}
  if(hit){let dmg=w[1]*Math.pow(w[7],best*39.37/500);
   if(knife){const back=Math.cos(me.yaw-hit.yaw)>.5;dmg=alt?(back?180:65):back?90:(shots?25:40);part='chest'}
-  if(online){me.lastHit=+Object.keys(peers).find(k=>peers[k]===hit);send({t:'hit',team:me.team,dmg,part,w:it.id,to:me.lastHit})}else hurt(hit,dmg,part,w,me);
+  if(online&&!bots.includes(hit)){me.lastHit=+Object.keys(peers).find(k=>peers[k]===hit);send({t:'hit',team:me.team,dmg,part,w:it.id,to:me.lastHit})}else hurt(hit,dmg,part,w,me);
   $('x').style.color='#f55';setTimeout(()=>$('x').style.color='#5f6',120)}
  shots++;if(!knife){pitch+=w[11];me.yaw+=(Math.random()-.5)*w[11]*.6}if(it.id==='awp')zoom=0}
 function reload(){const it=inv[cur],w=W[it.id];if(cur!==3&&!reloading&&it.a<w[4]&&it.r){reloading=w[9];zoom=0}}
@@ -1056,49 +1056,89 @@ let kMetal;function knifeMetal(){if(kMetal)return kMetal;const c=document.create
  const t=new THREE.CanvasTexture(c);t.mapping=THREE.EquirectangularReflectionMapping;const studio=new THREE.PMREMGenerator(R).fromEquirectangular(t).texture;
  return kMetal=new THREE.MeshStandardMaterial({color:0xc3ccd8,metalness:.75,roughness:.3,envMap:studio,envMapIntensity:1.25})}
 function buildKV(){KV.clear();kvR=fist(1);kvL=fist(-1);kvKnife=new THREE.Group();kvSpin=new THREE.Group();
- const k=karambit().clone();k.traverse(o=>{if(o.isInstancedMesh)o.material=knifeMetal()});k.rotation.set(0,0,0);k.position.set(-RING,0,0);kvSpin.position.set(RING,0,0);kvSpin.add(k);kvKnife.add(kvSpin);kvKnife.scale.setScalar(1.12);KV.add(kvR,kvL,kvKnife)}
+ const k=karambit().clone();k.traverse(o=>{if(o.isInstancedMesh)o.material=knifeMetal()});k.rotation.set(0,0,0);k.position.set(-RING,0,0);kvSpin.position.set(RING,0,0);kvSpin.add(k);kvKnife.add(kvSpin);kvKnife.scale.setScalar(1.12);KV.add(kvR,kvL,kvKnife);
+ // RULE (Liav): the ring never leaves the finger. The knife is a child of the right hand; only spin around the ring.
+ KV.position.set(0,0,0);kvR.position.set(...HOME.R);kvR.rotation.set(.3,0,0);
+ kvKnife.position.set(HOME.R[0]+OFF[0],HOME.R[1]+OFF[1],HOME.R[2]+OFF[2]);kvKnife.rotation.order='YXZ';kvKnife.rotation.set(Math.PI/2,Math.PI/2,0);
+ if(MIR)kvKnife.quaternion.premultiply(AQ.setFromAxisAngle(AXIS.z,Math.PI));kvKnife.quaternion.premultiply(AQ.setFromAxisAngle(AXIS.y,-YAW*Math.PI/180));
+ KV.updateMatrixWorld(true);kvR.attach(kvKnife)}
 // ----- 5. knife animations -----
 const TAU=Math.PI*2,mix3=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t),ease=(p,a,b)=>THREE.MathUtils.smootherstep(p,a,b),bump=(p,a,b)=>p>a&&p<b?Math.sin(Math.PI*(p-a)/(b-a)):0;
-// inspect: raise, ring spin, toss to the left hand, spin there, throw back, catch and twirl
-function knifeInspect(p){const up=ease(p,0,.12)-ease(p,.9,1),R=mix3(HOME.R,[.14,-.12,-.48],up),L=mix3(HOME.L,[-.14,-.12,-.48],up);
- let at=R.slice(),spin=-ease(p,.12,.36)*TAU*3,tilt=0,roll=.45*up*(1-ease(p,.12,.18)),flip=0;
- R[1]+=bump(p,.36,.44)*-.04+bump(p,.38,.48)*.05;
- const air=(t,from,to,high)=>{const q=mix3(from,to,t);q[1]+=Math.sin(Math.PI*t)*high;q[2]-=Math.sin(Math.PI*t)*.05;return q};
- if(p>=.4&&p<.56){const t=(p-.4)/.16;at=air(t,R,L,.2);flip=-ease(t,0,1)*TAU*2;tilt=bump(t,0,1)*.6}
- else if(p>=.56&&p<.74){at=L.slice();spin=-TAU*3-ease(p,.58,.72)*TAU*2}
- else if(p>=.74&&p<.86){const t=(p-.74)/.12;at=air(t,L,R,.14);flip=ease(t,0,1)*TAU}
- else if(p>=.86){spin=-ease(p,.86,.96)*TAU}
- L[1]-=bump(p,.55,.6)*.025;R[1]-=bump(p,.855,.9)*.03;at[1]-=bump(p,.55,.6)*.025+bump(p,.855,.9)*.03;
- at[1]+=.07*up;
- return{R,L,at,spin,tilt,roll,flip}}
+// key poses: [time, x, y, z, hand pitch, hand yaw, hand roll, ring spin]. Positions in metres, angles in radians.
+// The ring stays on the finger: the blade only ever turns around it (last column).
+const T2=Math.PI*2;
+const INSPECT=[[0,0,0,0,0,0,0,0],[.12,-.12,.09,-.04,.4,-.25,.6,-1.9],[.25,-.12,.09,-.04,.4,-.25,.65,-2.1],[.46,-.12,.1,-.04,.45,-.2,.6,-3*T2-1.9],
+ [.56,-.13,.1,-.04,.5,-.35,1,-3*T2-2.4],[.68,-.13,.1,-.04,.45,-.35,1.05,-3*T2-2.7],[.78,-.11,.09,-.03,.35,-.2,.6,-4*T2-1.2],[.9,-.05,.05,-.02,.15,-.05,.2,-6*T2],[1,0,0,0,0,0,0,-6*T2]];
 const KDUR={slash:.45,stab:.9};let kAtk=null,kSide=1;
 const oKS=shoot;shoot=alt=>{const cd=me.cd;oKS(alt);if(cur===3&&me.cd>0&&me.cd>cd){insp=0;if(!alt)kSide=-kSide;kAtk={heavy:!!alt,side:kSide,t:performance.now()}}};
-// key poses: [time, x, y, z, tip up, turn left, roll] (metres, radians)
-const SLASH={1:[[0,0,0,0,0,0,0],[.18,.07,.1,.03,.35,-.5,-.5],[.5,-.27,-.01,-.09,-.1,1.15,.7],[.66,-.29,-.04,-.06,-.2,1.3,.8],[1,0,0,0,0,0,0]],
- '-1':[[0,0,0,0,0,0,0],[.18,-.16,.09,0,.3,1.2,.6],[.5,.09,.02,-.12,-.05,-.35,-.6],[.66,.11,-.02,-.08,-.15,-.55,-.7],[1,0,0,0,0,0,0]]};
-const STAB=[[0,0,0,0,0,0,0],[.28,.07,.07,.16,.25,1.1,-.35],[.4,-.14,.11,-.3,-.05,1.65,.2],[.56,-.14,.1,-.32,-.08,1.7,.3],[.7,-.03,.04,-.1,.3,1.2,-.4],[1,0,0,0,0,0,0]];
+const SLASH={1:[[0,0,0,0,0,0,0,0],[.18,.06,.1,.02,.35,.1,-.6,.5],[.5,-.19,.08,-.12,.25,0,-.35,2.3],[.66,-.22,.05,-.09,.15,0,-.45,2.6],[1,0,0,0,0,0,0,0]],
+ '-1':[[0,0,0,0,0,0,0,0],[.18,-.15,.1,-.02,.35,-.15,.8,-2],[.5,.03,.11,-.13,.35,-.1,.7,-.7],[.66,.07,.07,-.09,.25,-.05,.6,-.2],[1,0,0,0,0,0,0,0]]};
+const STAB=[[0,0,0,0,0,0,0,0],[.28,.07,.08,.16,.35,.1,-.8,1.6],[.4,-.14,.12,-.3,-.1,.3,-.25,1.65],[.56,-.14,.11,-.32,-.12,.32,-.2,1.65],[.7,-.03,.05,-.1,.4,.1,-.9,1.3],[1,0,0,0,0,0,0,0]];
 function kPose(keys,q){let i=1;while(i<keys.length-1&&q>keys[i][0])i++;const a=keys[i-1],b=keys[i],t=THREE.MathUtils.smoothstep(q,a[0],b[0]);return a.map((v,j)=>v+(b[j]-v)*t).slice(1)}
-function knifeAttack(s){s.ax=s.ay=s.az=s.rx=0;if(!kAtk)return;const q=(performance.now()-kAtk.t)/1000/KDUR[kAtk.heavy?'stab':'slash'];if(q>=1||insp||draw>0){kAtk=null;return}
- const [x,y,z,up,left,roll]=kPose(kAtk.heavy?STAB:SLASH[kAtk.side],q);for(const h of[s.R,s.at]){h[0]+=x;h[1]+=y;h[2]+=z}
- s.at[1]+=.085*Math.max(0,Math.min(1,q/.12,(1-q)/.2));   // knife rides above the fist only while attacking
- s.ax=up;s.ay=left;s.az=roll;s.rx=up*.6;const back=kAtk.heavy?1:.35;s.L[0]-=.04*back*Math.sin(Math.PI*q);s.L[1]-=.05*back*Math.sin(Math.PI*q);s.L[2]+=.07*back*Math.sin(Math.PI*q)}
 function knifeFrame(){const t=performance.now()/1000,breath=Math.sin(t*2)*.004,walk=(down[K.forward]||down[K.back]||down[K.left]||down[K.right])&&!me.dead?1:0,by=breath+walk*Math.abs(Math.sin(t*8))*.012,bx=walk*Math.sin(t*8)*.008;
- let s=insp?knifeInspect(1-insp/inspLen):{R:HOME.R.slice(),L:HOME.L.slice(),at:HOME.R.slice(),spin:0,tilt:0,roll:0,flip:0};
- if(draw>0){const q=Math.min(1,draw/.55);for(const h of[s.R,s.L,s.at])h[1]-=q*q*.22;s.spin=q*q*TAU*2}
- knifeAttack(s);
- const put=(o,v,dy)=>o.position.set(v[0]+bx,v[1]+dy,v[2]);
- put(kvR,s.R,by);put(kvL,s.L,-walk*by*.5+breath);put(kvKnife,[s.at[0]+OFF[0],s.at[1]+OFF[1],s.at[2]+OFF[2]],by);
- kvR.rotation.set(.3+s.rx,s.ay*.25,s.roll*.5+s.az*.35);kvL.rotation.set(.3,0,0);kvKnife.rotation.order='YXZ';kvKnife.rotation.set(Math.PI/2+s.tilt,Math.PI/2,s.roll+s.flip);kvSpin.rotation.z=s.spin;   // flat to the ground, tip forward, hook to the right
- // karambit angle tweak in degrees, camera axes. x+ tip up, y+ turns right, z+ rolls clockwise
- if(MIR)kvKnife.quaternion.premultiply(AQ.setFromAxisAngle(AXIS.z,Math.PI));   // mirrored
- kvKnife.quaternion.premultiply(AQ.setFromAxisAngle(AXIS.y,-YAW*Math.PI/180));
- for(const [ax,v] of[[AXIS.x,s.ax],[AXIS.y,s.ay],[AXIS.z,s.az]])if(v)kvKnife.quaternion.premultiply(AQ.setFromAxisAngle(ax,v))}   // flat turn, degrees to the right
+ let k=[0,0,0,0,0,0,0],heavy=0,q=0;
+ if(kAtk){q=(performance.now()-kAtk.t)/1000/KDUR[kAtk.heavy?'stab':'slash'];if(q>=1||insp||draw>0)kAtk=null;else{heavy=kAtk.heavy;k=kPose(heavy?STAB:SLASH[kAtk.side],q)}}
+ if(insp)k=kPose(INSPECT,1-insp/inspLen);
+ const [x,y,z,rx,ry,rz,turn]=k,R=[HOME.R[0]+x,HOME.R[1]+y,HOME.R[2]+z],L=HOME.L.slice();let spin=turn;
+ if(draw>0){const d=Math.min(1,draw/.55);R[1]-=d*d*.22;L[1]-=d*d*.22;spin=d*d*TAU*2}
+ if(kAtk){const e=Math.sin(Math.PI*q),m=heavy?1:.35;L[0]-=.04*m*e;L[1]-=.05*m*e;L[2]+=.07*m*e}
+ if(insp){const e=Math.min(1,(1-insp/inspLen)/.12,(insp/inspLen)/.12);L[0]-=.05*e;L[1]-=.09*e}
+ kvR.position.set(R[0]+bx,R[1]+by,R[2]);kvL.position.set(L[0]+bx,L[1]-walk*by*.5+breath,L[2]);
+ kvR.rotation.set(.3+rx,ry,rz);kvL.rotation.set(.3,0,0);kvSpin.rotation.z=spin}
 const oLK=lean;lean=()=>{oLK();const on=!!inv&&inv[cur].id==='knife'&&!ride&&!me.dead;
  if(on&&kvTeam!==me.team){kvTeam=me.team;buildKV()}KV.visible=on;if(inv&&inv[cur].id==='knife'&&!ride){gun.visible=false;offHand.visible=false}else gun.visible=!me.dead;
  if(on)knifeFrame()};
 // ----- 6. viewmodel settings, like CS viewmodel_offset_x / viewmodel_fov (knife pose is locked, not affected) -----
 const VM_X=.07,VM_PISTOL_X=.06,VM_CLOSE={ak:-.1,m4:-.1};   // metres right; negative = further away, gun looks smaller
 const oLVM=lean;lean=()=>{oLVM();if(!inv||ride)return;const id=inv[cur].id;if(id==='knife')return;const k=1-ads;gun.position.x+=((W[id][13]===2?VM_PISTOL_X:VM_X)-(VM_CLOSE[id]||0)*.25)*k;gun.position.z+=(VM_CLOSE[id]||0)*k};
+// ----- 7. clean gun hands (same look as the knife hands) -----
+function sleeveK(g,e,k){const at=t=>[e.x*t,e.y*t,e.z*t];hbar(g,at(0),at(.09),.118*k,.102*k,HM.glove,.02);hbar(g,at(.09),at(.16),.112*k,.096*k,HM.skin);hbar(g,at(.16),at(1.7),.15*k,.138*k,HM[me.team],.01)}
+function armK(p,wrist,elbow,k){const g=new THREE.Group(),e=V(elbow).sub(V(wrist));g.position.set(...wrist);p.add(g);g.userData={axis:e.clone().normalize(),side:elbow[0]>0?1:-1};(vm.arms||(vm.arms=[])).push(g);sleeveK(g,e,k)}
+// a = frame lying along the grip: local y runs from the bottom to the top of the handle
+function gripFrame(id){const [top,bot,w,d]=GRIPS[gripOf(id)],T=V(top),B0=V(bot),up=T.clone().sub(B0),h=up.length(),g=new THREE.Group(),a=new THREE.Group();g.add(a);
+ a.position.copy(T).add(B0).multiplyScalar(.5);a.quaternion.setFromUnitVectors(V([0,1,0]),up.normalize());return{g,a,w,d,h}}
+const toGun=(a,p)=>V(p).applyQuaternion(a.quaternion).add(a.position).toArray();
+rightHand=id=>{const {g,a,w,d,h}=gripFrame(id),y0=h/2-.028;
+ hblock(a,[w+.014,-.008,.008],[.026,.096,2*d+.014],HM.glove);                 // palm along the right side
+ hblock(a,[.006,-.012,d+.014],[2*w+.03,.09,.026],HM.glove);                   // heel behind the grip
+ for(let i=0;i<3;i++)hblock(a,[0,y0-.012-i*.028,-d-.014],[2*w+.028,.025,.028],HM.finger);
+ hblock(a,[-w-.01,h/2-.012,.004],[.02,.026,.07],HM.glove);                    // thumb on the left
+ const t=new THREE.Group();a.add(t);vm.trig=t;hblock(t,[w+.012,h/2-.004,-d-.012],[.018,.022,.07],HM.finger);
+ armK(g,toGun(a,[.012,-.04,d+.02]),[.2,-.5,.46],.78);gun.add(g);return g};
+pistolSupport=()=>{const {g,a,w,d,h}=gripFrame('glock'),y0=h/2-.044;
+ for(let i=0;i<3;i++)hblock(a,[-.006,y0-i*.028,-d-.042],[2*w+.03,.025,.028],HM.finger);   // fingers wrap over the other hand
+ hblock(a,[-w-.022,-.02,-.006],[.028,.094,2*d+.05],HM.glove);
+ hblock(a,[-w-.018,h/2-.022,-.05],[.02,.024,.06],HM.finger);
+ armK(g,toGun(a,[-w-.02,-.055,.006]),[-.3,-.48,.3],.78);gun.add(g);return g};
+// ===== test options + bots for online matches =====
+const OPT=(()=>{try{return Object.assign({bots:false,money:false},JSON.parse(localStorage.sandOpt||'{}'))}catch{return{bots:false,money:false}}})();
+(()=>{const pane=document.querySelectorAll('#menu section')[1];for(const [k,n] of[['bots','Bots in online matches (applies on next join)'],['money','Unlimited money + all guns (testing)']]){const p=document.createElement('p');p.innerHTML=`<label><input type="checkbox" id="opt_${k}" ${OPT[k]?'checked':''}> ${n}</label>`;p.querySelector('input').onchange=e=>{OPT[k]=e.target.checked;try{localStorage.sandOpt=JSON.stringify(OPT)}catch{}};pane.append(p)}})();
+// unlimited money: every gun for both teams, buy any time
+const oItemsN=items;items=()=>OPT.money?[...Object.keys(W).filter(k=>k!=='knife').map(k=>[W[k][0],W[k][6],k]),...oItemsN().filter(x=>!W[x[2]])]:oItemsN();
+const oBuyN=buy;buy=i=>{if(!OPT.money)return oBuyN(i);const t=time;money=16000;time=115;oBuyN(i);money=16000;time=t;if($('buy').style.display==='block')showBuy()};
+// online bots: one player (lowest id) runs them and sends their state; everyone else sees them as players 1000+
+const BOT0=1000;let hosting=false,hostId=null;
+function dropBots(){bots.forEach(b=>S.remove(b.g));bots=[];hosting=false}
+function dropRemoteBots(){for(const id in peers)if(+id>=BOT0){S.remove(peers[id].g);delete peers[id]}}
+function makeBots(){dropBots();dropRemoteBots();hosting=true;for(let i=0;i<8;i++){const t=i%2?'CT':'T',b=actor(t,'Bot '+(i+1));b.g=model(t);spawn(b,i>>1);b.gun=t==='T'?'ak':'m4';b.route=i%3;b.f=0;bots.push(b)}}
+const oStN=start;start=t=>{const was=hosting;oStN(t);if(online){if(was)send({t:'botbye'});hosting=false;hostId=null;dropRemoteBots();if(OPT.bots)makeBots()}};
+const humans=()=>Object.keys(peers).filter(id=>+id<BOT0).map(id=>(peers[id].remote=+id,peers[id]));
+// bots also see and shoot the other players
+const oBAIN=botAI;botAI=(b,dt)=>{if(!online)return oBAIN(b,dt);const keep=bots;bots=keep.concat(humans());const fl=b.flash||0;try{oBAIN(b,dt)}finally{bots=keep}if((b.flash||0)>fl)b.f++};
+const oHuN=hurt;hurt=(t,d,part,w,by)=>{if(online&&t.remote){if(by&&bots.includes(by))send({t:'hit',to:t.remote,team:by.team,dmg:d,part,w:Object.keys(W).find(k=>W[k]===w),bot:1});return}
+ const was=t.dead;oHuN(t,d,part,w,by);if(online&&hosting&&!was&&bots.includes(t)&&t.dead)t.wait=4};
+const oNetN=net;net=m=>{
+ if(m.t==='bot'){if(hosting){if(m.id>me.myId)return;dropBots()}if(hostId!==null&&m.id>hostId)return;hostId=m.id;return oNetN({...m,t:'s',id:BOT0+m.b})}
+ if(m.t==='botbye'||(m.t==='bye'&&m.id===hostId)){if(m.id===hostId){dropRemoteBots();hostId=null}if(m.t==='botbye')return}
+ if(m.t==='hit'&&hosting&&m.to>=BOT0){const b=bots[m.to-BOT0];if(b&&!b.dead&&b.team!==m.team&&W[m.w]){hurt(b,+m.dmg,m.part,W[m.w],null);if(b.dead){b.wait=4;send({t:'killed',by:m.id,w:m.w,bot:m.to})}}return}
+ if(m.t==='hit'&&m.bot){if(m.to===me.myId&&m.team!==me.team&&!me.dead&&W[m.w]&&playing){me.lastBy=0;hurt(me,+m.dmg,m.part,W[m.w],null);if(me.dead)send({t:'killed',by:0,w:m.w})}return}
+ if(m.t==='killed'&&m.bot){const p=peers[m.bot];if(p)p.d++;if(m.by===me.myId){me.k++;money=Math.min(16000,money+(m.w==='awp'?100:m.w==='knife'?1500:300));feed('You killed '+(p?p.name:'a bot'))}return}
+ oNetN(m)};
+let botTick=0;const oWoN=world;world=dt=>{if(OPT.money)money=16000;oWoN(dt);if(!online)return;
+ for(const id in peers)if(+id>=BOT0)peers[id].name='Bot '+(+id-BOT0+1);
+ if(!hosting)return;botTick+=dt;
+ for(const b of bots){if(b.down&&!b.dead){b.down-=dt;if(b.down<=0){b.down=0;b.dead=true;b.wait=4}}if(b.dead){b.wait=(b.wait??4)-dt;if(b.wait<=0){const g=b.gun;spawn(b,Math.random()*5|0);b.gun=g;b.wait=undefined;b.g.visible=true}}}
+ if(botTick>.066){botTick=0;bots.forEach((b,i)=>send({t:'bot',b:i,team:b.team,x:+b.x.toFixed(2),y:+b.y.toFixed(2),z:+b.z.toFixed(2),yaw:+b.yaw.toFixed(2),dead:b.dead,gun:b.gun,dn:b.down>0?1:0,f:b.f,rd:-1}))}};
 requestAnimationFrame(loop);
 </script><style>
 #menu.p{background:linear-gradient(#24405acc,#b9733fcc 70%,#5a3a22ee);padding:4vh 16px}
