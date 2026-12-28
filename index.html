@@ -810,6 +810,14 @@ function knife(){cap([-20,0,0],[12,0,0],3,3,'bl');cap([-16,0,2],[8,0,2],1.6,1.6,
   for(let t=-w;t<=w;t+=.5){const e=t<-w+1.5;for(let z=-(u>.75||e?0:1);z<=(u>.75||e?0:1);z++)put(Math.round(x+nx*t),Math.round(y+ny*t),z,e?'edge':t>w-2?'st':'blade')}}}
 
 return{COL,get(n){V=new Map;G[n]();return V}}})();
+// ===== KARAMBIT: pixel grid traced from Liav's photo. Handle is level, ring left, blade curves up =====
+// letters: e edge, v bevel, s steel, p spine, g grip, m grip frame, r ring lining
+const KROWS=[".....................................................................................................ee.", "....................................................................................................eee.", "....................................................................................................evee", "...................................................................................................eevve", "...................................................................................................evvv.", "...................................................................................................vvvee", "..................................................................................................eevvve", ".................................................................................................eevvvv.", ".................................................................................................evvvsp.", "................................................................................................eevvsss.", "................................................................................................evvsspp.", "................................................................................................vvvsppp.", "...............................................................................................eevssppp.", "..............................................................................................eevvsspp..", "..............................................................................................evvvssvv..", ".............................................................................................eevvsssvv..", ".............................................................................................evvssspvee.", "............................................................................................eevvssspvv..", "...........................................................................................eevvsssspv...", "..........................................................................................eevvvsssssp...", ".........................................................................................eevvvssssspp...", ".........................................................................................evvvsssssppp...", ".......................................................................................eeevvssssspppp...", ".......................................................................................eevvssssssppp....", "......................................................................................eevvvsssssspp.....", ".....................................................................................eevvsssssssppp.....", ".....................................................................................evvvsssssssppp.....", "...................................................................................eeevvsssssssppp......", "..................................................................................eeevvssssssspppp......", ".................................................................................eevvvvsssssssppp.......", "..............................................................................eeeevvvssssssssspp........", ".............................................................................eeeevvvsssssssssppp........", "..........................................................................eeeevvvvvssssssssssppp........", "........................................................................eeeeevvvssssssssssssppp.........", ".....................................................................eeeeevvvvvsssssssssssssppp.........", "...................................................................eeeeevvvvsssssssssssssssppp..........", "................................................................eeeeevvvvvsssssssssssssssssppp..........", "...................................................mmm.......e.eeeevvvvsssssssssssssssssssppp...........", ".................................................mmgggmmmmeeeeeevvvvvsssssssssssssssssssppppp...........", ".................................................mggggggvveeevevvvsssssssssssssssssssssppppp............", ".................................................mggggssvvvvvvvvvssssssssssssssssssssssppppp............", ".......mmmmm....................................mggggggsssssssssssssssssssssssssssssssppp...............", "....mmmgggggmm..................................mgggggggssssssssssssssssssssssssssssspppp...............", "...mggggggggggmmm...............................mgggggggsssssssssssssssssssssssssssspppp................", "..mgggggrrrggggggm...............................mggggggssssssssssssssssssssssssssspppp.................", "..mgggrrrrrrrggggm...............................mgggggggsssssssssssssssssssssssssppppp.................", ".mgggrr.....rrgggm..............................mgggggggggggssssssssssssssssssssssppp...................", ".mggrr.......rggggm............................mgggggggggggggggssssssssssssssssspppp....................", "mgggrr.......rrggggm................mmm........mgggggggggggggggggggssssssssssspppppp....................", "mgggr.........rgggggm..mmmmm.......mgggmm....mmggggggggggggggggggggsssssssssspppppp.....................", "mgggr.........rggggggmmgggggm.....mggggggm...mgggggggggggggggggggggsssssssssppppp.......................", "mgggr.........rggggggggggggggmmmmmggggggggmmmggggggggggggggggggggggsssssssppppp.........................", "mgggrr.......rggggggggggggggggggggggggggggggggggggggggggggggggggggsssssssppppp..........................", ".mgggrr.....rrggggggggggggggggggggggggggggggggggggggggggggggggggggsssspppppppp..........................", ".mggggrrrrrrrggggggggggggggggggggggggggggggggggggggggggggggggggggsssspppppp.............................", "..mgggggrrrgggggggggggggggggggggggggggggggggggggggggggggggggggggggssppppppp.............................", "..mgggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggspppp.................................", "...mgggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggppppp..................................", "...mgggggggggggggggggggggggggggggggggggggggggggggggggggggggggggsppppp...................................", "....mggggggggggggggggggggggggggggggggggggggggggggggggggggggggggspppp....................................", ".....mgggggggggggggggggggggggggggggggggggggggggggggmmmmgmmmgggggpm......................................", "......mmmmggggggggggggggggggggggggggggggggggggggmmm....m...mmmgmmm......................................", "..........mmgggggggggggggggggggggggggggggggggggm..............m.........................................", "............mmmmggggggggggggggggggggggggggggggm.........................................................", "................mmmggmggggggggggggggggggggggmm..........................................................", "...................mm.mmggggggmgggggggggmmmm............................................................", "........................mmmmmm.mmmggmmmm................................................................", "..................................mm...................................................................."];
+const KRING=9.3,KAXIS=50.0,KGRIP=24;   // ring column and row, and ring-to-fist distance in voxels
+Object.assign(VOX.COL,{ke:0xffffff,kv:0xdde3e9,ks:0xb9c1ca,kp:0x737b84,kg:0x1a1b1f,km:0x30333a,kr:0x6d747c});
+const KTHICK={e:0,v:1,s:1,p:1,g:3,m:2,r:2};
+const oGet=VOX.get;VOX.get=n=>{if(n!=='Karambit')return oGet(n);const V=new Map;
+ KROWS.forEach((row,j)=>[...row].forEach((c,i)=>{if(c==='.')return;for(let z=-KTHICK[c];z<=KTHICK[c];z++)V.set(Math.round(i-KRING-KGRIP)+','+Math.round(KAXIS-j)+','+z,'k'+c)}));return V};
 const VN={glock:'Glock-18',usp:'USP-S',deagle:'Desert Eagle',ak:'AK-47',m4:'M4A1-S',awp:'AWP',lmg:'LMG',mac10:'MAC-10',mp5:'MP5',xm:'XM Shotgun',rpg:'RPG',knife:'Karambit'};
 // s: voxel size, bore/y: barrel line, grip: [topX,topY,botX,botY], guard: [x,bottomY,halfWidth], sight: eye line, mag/slide: moving parts
 const pist=top=>({s:.0056,bore:Math.round((16+top)/2*.8),y:.035,z:-.012,grip:[10,9,6,-10],sight:Math.round((top+3)*.8),mag:(x,y)=>y<-9,slide:(x,y,z,L)=>y>=13&&x<L});
@@ -848,8 +856,8 @@ function vparts(id){if(vCache[id])return vCache[id];const m=M[id],all=VOX.get(VN
  return vCache[id]=out}
 // karambit: handle across the screen, ring on the left, blade sweeping right and up. Pivot is inside the fist
 let karCache=null;
-function karambit(){if(karCache)return karCache;const all=VOX.get('Karambit'),mesh=vmesh(all,rows(all)),s=.0056,spin=new THREE.Group(),inner=new THREE.Group();
- spin.add(inner);inner.scale.setScalar(s);inner.add(mesh);mesh.position.set(4,0,0);return karCache=spin}
+function karambit(){if(karCache)return karCache;const all=VOX.get('Karambit'),mesh=vmesh(all,rows(all)),s=.003,spin=new THREE.Group(),inner=new THREE.Group();
+ spin.add(inner);inner.scale.setScalar(s);inner.add(mesh);mesh.position.set(0,0,0);return karCache=spin}
 function knifeHand(){const g=new THREE.Group(),r=.0165;gun.add(g);
  for(const x of[-.052,-.018,.016,.05])finger(g,[[x,.004,.034],[x,.033,.012],[x,.025,-.026],[x,-.012,-.032],[x,-.032,-.004]],r);
  const t=new THREE.Group();g.add(t);vm.trig=t;finger(t,[[.04,-.042,.034],[.078,-.022,.028],[.09,.006,.008]],r*1.15);
@@ -910,7 +918,7 @@ function holdGun(rig,id){if(rig.gunId===id)return;rig.gunId=id;if(rig.gun)rig.ho
   if(m.guard){const [Y,Z]=m.at(m.guard[0],m.guard[1]);guard=v3(0,Y,Z)}
   for(const k of['body','mag','slide'])if(p[k]){const src=p[k].userData.mesh,o=new THREE.Group(),i=new THREE.Group(),im=inst(src);o.add(i);i.add(im);i.rotation.y=Math.PI/2;i.scale.setScalar(m.s);im.position.copy(src.position);o.position.copy(p[k].userData.home);inner.add(o);if(k==='mag')mag=o}
   rig.muzzle=m.at(p.tip,0)[1]}
- else{const all=VOX.get('Karambit'),im=vmesh(all,rows(all)),i=new THREE.Group();i.add(im);i.rotation.y=Math.PI/2;i.scale.setScalar(.0058);inner.add(i);sc=1;grip=v3(0,0,0);rig.muzzle=-.3}
+ else{const all=VOX.get('Karambit'),im=vmesh(all,rows(all)),i=new THREE.Group();i.add(im);i.rotation.y=Math.PI/2;i.scale.setScalar(.003);inner.add(i);sc=1;grip=v3(0,0,0);rig.muzzle=-.3}
  inner.scale.setScalar(sc);inner.position.copy(grip).multiplyScalar(-sc);rig.gun={root,grip,guard,sc,mag,magHome:mag&&mag.position.clone()}}
 let pNow=performance.now();
 function pose(a,dt,now){const g=a.g,rig=g.userData.rig;if(!rig)return;
@@ -1006,6 +1014,91 @@ document.head.insertAdjacentHTML('beforeend','<style>#scope.bino{background:none
 const BINO='<svg viewBox="-160 -90 320 180" preserveAspectRatio="xMidYMid slice"><defs><mask id="bm"><rect x="-160" y="-90" width="320" height="180" fill="#fff"/><circle cx="-34" r="62" fill="#000"/><circle cx="34" r="62" fill="#000"/></mask></defs><rect x="-160" y="-90" width="320" height="180" fill="#000" mask="url(#bm)"/><path d="M-30 0H-4M4 0H30M0 4V40M-6 12H6M-9 24H9M-12 36H12" stroke="#111" stroke-width=".7" fill="none"/><circle r=".9" fill="#ff2a1a"/></svg>';
 const oLB=lean;lean=()=>{oLB();if(!inv)return;const el=$('scope'),bino=inv[cur].id==='rpg';if(el.classList.contains('bino')!==bino){el.classList.toggle('bino',bino);el.innerHTML=bino?BINO:''}
  $('x').style.visibility=bino&&zoom?'hidden':''};
+// ===== FIRST-PERSON HANDS: blocky gloves and sleeves, same style as the player models =====
+// sections: 1 textures  2 building blocks  3 gun hands  4 knife view  5 knife animations
+// ----- 1. textures (soft pixel fabric) -----
+function fabric(colors,n,seed){const c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d');
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){const v=vnoise(x>>1,y>>1,seed),k=.94+vnoise(x,y,seed+3)*.12;g.fillStyle='#'+new THREE.Color(colors[Math.floor(v*colors.length)%colors.length]).multiplyScalar(k).getHexString();g.fillRect(x,y,1,1)}
+ const t=new THREE.CanvasTexture(c);t.magFilter=THREE.NearestFilter;return t}
+const cloth=map=>new THREE.MeshStandardMaterial({map,roughness:.95,metalness:0});
+const HM={finger:cloth(fabric([0x565c68,0x50565f,0x5c626e],10,7)),glove:cloth(fabric([0x3a3e46,0x353941,0x3f434c],12,1)),pad:cloth(fabric([0x22242a,0x272a30],8,2)),skin:cloth(fabric([0xc98f68,0xc28760,0xd09a72],8,3)),
+ T:cloth(fabric([0x8a7048,0x5d4a30,0xa88c5c],10,4)),CT:cloth(fabric([0x3d5068,0x233044,0x586f88],10,5))};
+// ----- 2. building blocks: sharp Minecraft-style boxes -----
+const bCache={};
+function softGeo(w,h,d){const key=[w,h,d].map(v=>v.toFixed(4)).join();return bCache[key]||(bCache[key]=new THREE.BoxGeometry(w,h,d))}
+function hblock(p,at,size,m){const o=new THREE.Mesh(softGeo(...size),m);o.position.set(...at);p.add(o);return o}
+function hbar(p,a,b,w,h,m,extra=0){const A=V(a),d=V(b).sub(A),o=hblock(p,[0,0,0],[w,h,d.length()+extra],m);o.position.copy(A).addScaledVector(d,.5);o.quaternion.setFromUnitVectors(V([0,0,1]),d.normalize());return o}
+// ----- 3. gun hands: square fingers, glove at the base, bare tips -----
+finger=(p,pts,r)=>{const n=pts.length-1,s=r*1.8;for(let i=0;i<n;i++)hbar(p,pts[i],pts[i+1],s,s,HM.glove,s*.5)};
+blob=(p,at,s,m)=>hblock(p,at,[s[0]*1.7,s[1]*1.7,s[2]*1.7],m===SKIN?HM.skin:HM.glove);
+function sleeve(g,e){const at=t=>[e.x*t,e.y*t,e.z*t];hbar(g,at(0),at(.09),.118,.102,HM.glove,.02);hbar(g,at(.09),at(.16),.112,.096,HM.skin);hbar(g,at(.16),at(1.7),.15,.138,HM[me.team],.01)}
+arm=(p,wrist,elbow)=>{const g=new THREE.Group(),e=V(elbow).sub(V(wrist));g.position.set(...wrist);p.add(g);g.userData={axis:e.clone().normalize(),side:elbow[0]>0?1:-1};(vm.arms||(vm.arms=[])).push(g);sleeve(g,e)};
+// ----- 4. knife view: two matching fists, karambit through the right one -----
+const KV=new THREE.Group();C.add(KV);let kvTeam='',kvR,kvL,kvKnife,kvSpin;
+// side 1 = right hand, -1 = left (mirrored). The handle runs left to right through the origin
+// one straight rectangle from fingertips to elbow (no wrist, no knuckle bumps) with four flat rectangle fingers
+let ROLL=0,ARM=[.11,-.11,.2],   /* pose C, picked by Liav */KYAW=.62;
+function fist(side){const g=new THREE.Group(),a=new THREE.Group(),d=V([ARM[0]*side,ARM[1],ARM[2]]).normalize();g.add(a);
+ a.rotation.order='YXZ';a.rotation.set(-Math.asin(d.y),Math.atan2(d.x,d.z),ROLL*side);          // local +z runs down the arm
+ const W0=.15,H0=.066,part=(z0,z1,m)=>hblock(a,[0,0,(z0+z1)/2],[W0,H0,z1-z0],m);
+ part(-.012,.075,HM.glove);part(.075,.8,HM[me.team]);
+ // fingers: flush with the hand, all glove, thin dark seams between them
+ hblock(a,[0,-.012,-.042],[W0-.006,H0-.026,.062],HM.pad);                    // dark core: shows as the lines between fingers
+ for(let i=0;i<4;i++){const x=(i-1.5)*W0/4,w=W0/4-.0044;
+  hblock(a,[x,-.002,-.046],[w,H0-.004,.07],HM.finger);hblock(a,[x,-.043,-.07],[w,.03,.022],HM.finger)}
+ hblock(a,[-(W0/2+.008)*side,-.012,.004],[.022,.034,.068],HM.glove);      // thumb, joined to the side
+ g.scale.setScalar(1.25);return g}
+let MIR=1,YAW=90,OFF=[-.018,.03,-.05];   // LOCKED by Liav 28 Dec: never move the knife idle pose
+const ADJ={x:0,y:0,z:0},AQ=new THREE.Quaternion(),AXIS={x:new THREE.Vector3(1,0,0),y:new THREE.Vector3(0,1,0),z:new THREE.Vector3(0,0,1)};
+const HOME={R:[.215,-.175,-.47],L:[-.215,-.175,-.47]},RING=-.072;   // ring position along the handle
+let kMetal;function knifeMetal(){if(kMetal)return kMetal;const c=document.createElement('canvas');c.width=256;c.height=128;const g=c.getContext('2d'),f=g.createLinearGradient(0,0,0,128);
+ f.addColorStop(0,'#dfe8f2');f.addColorStop(.5,'#79828e');f.addColorStop(1,'#3d434c');g.fillStyle=f;g.fillRect(0,0,256,128);g.fillStyle='#fff';g.fillRect(30,14,24,42);g.fillRect(160,14,24,42);
+ const t=new THREE.CanvasTexture(c);t.mapping=THREE.EquirectangularReflectionMapping;const studio=new THREE.PMREMGenerator(R).fromEquirectangular(t).texture;
+ return kMetal=new THREE.MeshStandardMaterial({color:0xc3ccd8,metalness:.75,roughness:.3,envMap:studio,envMapIntensity:1.25})}
+function buildKV(){KV.clear();kvR=fist(1);kvL=fist(-1);kvKnife=new THREE.Group();kvSpin=new THREE.Group();
+ const k=karambit().clone();k.traverse(o=>{if(o.isInstancedMesh)o.material=knifeMetal()});k.rotation.set(0,0,0);k.position.set(-RING,0,0);kvSpin.position.set(RING,0,0);kvSpin.add(k);kvKnife.add(kvSpin);kvKnife.scale.setScalar(1.12);KV.add(kvR,kvL,kvKnife)}
+// ----- 5. knife animations -----
+const TAU=Math.PI*2,mix3=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t),ease=(p,a,b)=>THREE.MathUtils.smootherstep(p,a,b),bump=(p,a,b)=>p>a&&p<b?Math.sin(Math.PI*(p-a)/(b-a)):0;
+// inspect: raise, ring spin, toss to the left hand, spin there, throw back, catch and twirl
+function knifeInspect(p){const up=ease(p,0,.12)-ease(p,.9,1),R=mix3(HOME.R,[.14,-.12,-.48],up),L=mix3(HOME.L,[-.14,-.12,-.48],up);
+ let at=R.slice(),spin=-ease(p,.12,.36)*TAU*3,tilt=0,roll=.45*up*(1-ease(p,.12,.18)),flip=0;
+ R[1]+=bump(p,.36,.44)*-.04+bump(p,.38,.48)*.05;
+ const air=(t,from,to,high)=>{const q=mix3(from,to,t);q[1]+=Math.sin(Math.PI*t)*high;q[2]-=Math.sin(Math.PI*t)*.05;return q};
+ if(p>=.4&&p<.56){const t=(p-.4)/.16;at=air(t,R,L,.2);flip=-ease(t,0,1)*TAU*2;tilt=bump(t,0,1)*.6}
+ else if(p>=.56&&p<.74){at=L.slice();spin=-TAU*3-ease(p,.58,.72)*TAU*2}
+ else if(p>=.74&&p<.86){const t=(p-.74)/.12;at=air(t,L,R,.14);flip=ease(t,0,1)*TAU}
+ else if(p>=.86){spin=-ease(p,.86,.96)*TAU}
+ L[1]-=bump(p,.55,.6)*.025;R[1]-=bump(p,.855,.9)*.03;at[1]-=bump(p,.55,.6)*.025+bump(p,.855,.9)*.03;
+ at[1]+=.07*up;
+ return{R,L,at,spin,tilt,roll,flip}}
+const KDUR={slash:.45,stab:.9};let kAtk=null,kSide=1;
+const oKS=shoot;shoot=alt=>{const cd=me.cd;oKS(alt);if(cur===3&&me.cd>0&&me.cd>cd){insp=0;if(!alt)kSide=-kSide;kAtk={heavy:!!alt,side:kSide,t:performance.now()}}};
+// key poses: [time, x, y, z, tip up, turn left, roll] (metres, radians)
+const SLASH={1:[[0,0,0,0,0,0,0],[.18,.07,.1,.03,.35,-.5,-.5],[.5,-.27,-.01,-.09,-.1,1.15,.7],[.66,-.29,-.04,-.06,-.2,1.3,.8],[1,0,0,0,0,0,0]],
+ '-1':[[0,0,0,0,0,0,0],[.18,-.16,.09,0,.3,1.2,.6],[.5,.09,.02,-.12,-.05,-.35,-.6],[.66,.11,-.02,-.08,-.15,-.55,-.7],[1,0,0,0,0,0,0]]};
+const STAB=[[0,0,0,0,0,0,0],[.28,.07,.07,.16,.25,1.1,-.35],[.4,-.14,.11,-.3,-.05,1.65,.2],[.56,-.14,.1,-.32,-.08,1.7,.3],[.7,-.03,.04,-.1,.3,1.2,-.4],[1,0,0,0,0,0,0]];
+function kPose(keys,q){let i=1;while(i<keys.length-1&&q>keys[i][0])i++;const a=keys[i-1],b=keys[i],t=THREE.MathUtils.smoothstep(q,a[0],b[0]);return a.map((v,j)=>v+(b[j]-v)*t).slice(1)}
+function knifeAttack(s){s.ax=s.ay=s.az=s.rx=0;if(!kAtk)return;const q=(performance.now()-kAtk.t)/1000/KDUR[kAtk.heavy?'stab':'slash'];if(q>=1||insp||draw>0){kAtk=null;return}
+ const [x,y,z,up,left,roll]=kPose(kAtk.heavy?STAB:SLASH[kAtk.side],q);for(const h of[s.R,s.at]){h[0]+=x;h[1]+=y;h[2]+=z}
+ s.at[1]+=.085*Math.max(0,Math.min(1,q/.12,(1-q)/.2));   // knife rides above the fist only while attacking
+ s.ax=up;s.ay=left;s.az=roll;s.rx=up*.6;const back=kAtk.heavy?1:.35;s.L[0]-=.04*back*Math.sin(Math.PI*q);s.L[1]-=.05*back*Math.sin(Math.PI*q);s.L[2]+=.07*back*Math.sin(Math.PI*q)}
+function knifeFrame(){const t=performance.now()/1000,breath=Math.sin(t*2)*.004,walk=(down[K.forward]||down[K.back]||down[K.left]||down[K.right])&&!me.dead?1:0,by=breath+walk*Math.abs(Math.sin(t*8))*.012,bx=walk*Math.sin(t*8)*.008;
+ let s=insp?knifeInspect(1-insp/inspLen):{R:HOME.R.slice(),L:HOME.L.slice(),at:HOME.R.slice(),spin:0,tilt:0,roll:0,flip:0};
+ if(draw>0){const q=Math.min(1,draw/.55);for(const h of[s.R,s.L,s.at])h[1]-=q*q*.22;s.spin=q*q*TAU*2}
+ knifeAttack(s);
+ const put=(o,v,dy)=>o.position.set(v[0]+bx,v[1]+dy,v[2]);
+ put(kvR,s.R,by);put(kvL,s.L,-walk*by*.5+breath);put(kvKnife,[s.at[0]+OFF[0],s.at[1]+OFF[1],s.at[2]+OFF[2]],by);
+ kvR.rotation.set(.3+s.rx,s.ay*.25,s.roll*.5+s.az*.35);kvL.rotation.set(.3,0,0);kvKnife.rotation.order='YXZ';kvKnife.rotation.set(Math.PI/2+s.tilt,Math.PI/2,s.roll+s.flip);kvSpin.rotation.z=s.spin;   // flat to the ground, tip forward, hook to the right
+ // karambit angle tweak in degrees, camera axes. x+ tip up, y+ turns right, z+ rolls clockwise
+ if(MIR)kvKnife.quaternion.premultiply(AQ.setFromAxisAngle(AXIS.z,Math.PI));   // mirrored
+ kvKnife.quaternion.premultiply(AQ.setFromAxisAngle(AXIS.y,-YAW*Math.PI/180));
+ for(const [ax,v] of[[AXIS.x,s.ax],[AXIS.y,s.ay],[AXIS.z,s.az]])if(v)kvKnife.quaternion.premultiply(AQ.setFromAxisAngle(ax,v))}   // flat turn, degrees to the right
+const oLK=lean;lean=()=>{oLK();const on=!!inv&&inv[cur].id==='knife'&&!ride&&!me.dead;
+ if(on&&kvTeam!==me.team){kvTeam=me.team;buildKV()}KV.visible=on;if(inv&&inv[cur].id==='knife'&&!ride){gun.visible=false;offHand.visible=false}else gun.visible=!me.dead;
+ if(on)knifeFrame()};
+// ----- 6. viewmodel settings, like CS viewmodel_offset_x / viewmodel_fov (knife pose is locked, not affected) -----
+const VM_X=.07,VM_PISTOL_X=.06,VM_CLOSE={ak:-.1,m4:-.1};   // metres right; negative = further away, gun looks smaller
+const oLVM=lean;lean=()=>{oLVM();if(!inv||ride)return;const id=inv[cur].id;if(id==='knife')return;const k=1-ads;gun.position.x+=((W[id][13]===2?VM_PISTOL_X:VM_X)-(VM_CLOSE[id]||0)*.25)*k;gun.position.z+=(VM_CLOSE[id]||0)*k};
 requestAnimationFrame(loop);
 </script><style>
 #menu.p{background:linear-gradient(#24405acc,#b9733fcc 70%,#5a3a22ee);padding:4vh 16px}
